@@ -2,6 +2,7 @@ import React, { useRef, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff, ArrowRight, CheckCircle } from "lucide-react";
 import { motion } from "framer-motion";
+import { sendWhatsAppViaApi } from "../utils/whatsappApi";
 
 // Helper function to merge class names
 const cn = (...classes) => {
@@ -276,17 +277,20 @@ export default function Login({ showToast: parentShowToast }) {
 
   const handleForgotPassword = async (e) => {
     e.preventDefault();
-    showToast("Sending credentials to WhatsApp...");
-    
+    showToast("Sending credentials via WhatsApp API...");
+
     const messageText = `Together Tech Billing Login Details:\n\nAllowed Mobile: 9047549682, 8608193695, 7418196986\nPassword: ABV100626`;
-    const url = `https://api.metamerged.com/api/send?number=919047549682&type=text&message=${encodeURIComponent(messageText)}&access_token=6706963cd785e0eefa38f06c81e39cd3`;
-    
+
     try {
-      await fetch(url, { mode: 'no-cors' });
+      await sendWhatsAppViaApi({
+        number: '919047549682',
+        type: 'text',
+        message: messageText,
+      });
       showToast("Login details sent to WhatsApp! ✅");
     } catch (err) {
       console.error("Forgot password WhatsApp delivery failed:", err);
-      showToast("Failed to send details via WhatsApp.", "error_outline");
+      showToast(`Failed to send via WhatsApp API: ${err.message || 'Unknown error'}`, "error_outline");
     }
   };
 

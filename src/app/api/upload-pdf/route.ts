@@ -15,45 +15,58 @@ export async function OPTIONS(req: NextRequest) {
 }
 
 // 1. Upload PDF Endpoint (POST)
-// Receives Base64 encoded PDF from browser, uploads it to Litterbox temporary hosting, and returns direct link
+// Receives Base64 encoded PDF from browser/mobile, uploads to tmpfiles.org direct hosting,
+// and falls back cleanly to Postgres PdfFile storage if temporary host is unreachable.
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const body: any = await req.json();
     const { fileData, fileName } = body;
 
     if (!fileData) {
       return NextResponse.json({ error: 'No file data provided' }, { status: 400, headers: corsHeaders });
     }
 
-    // Convert base64 data to buffer
+    const safeFileName = fileName || 'document.pdf';
     const buffer = Buffer.from(fileData, 'base64');
     const blob = new Blob([buffer], { type: 'application/pdf' });
 
-    // Create FormData for Litterbox upload
-    const formData = new FormData();
-    formData.append('reqtype', 'fileupload');
-    formData.append('time', '24h'); // Keep file online for 24 hours
-    formData.append('fileToUpload', blob, fileName || 'document.pdf');
+    // Primary: Upload to tmpfiles.org (direct HTTPS PDF download link via /dl/ rewrite)
+    try {
+      const formData = new FormData();
+      formData.append('file', blob, safeFileName);
 
-    // Upload to litterbox temporary file hosting
-    const uploadRes = await fetch('https://litterbox.catbox.moe/resources/internals/api.php', {
-      method: 'POST',
-      body: formData,
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+      const uploadRes = await fetch('https://tmpfiles.org/api/v1/upload', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (uploadRes.ok) {
+        const json: any = await uploadRes.json().catch(() => null);
+        const rawUrl = json?.data?.url;
+        if (typeof rawUrl === 'string' && rawUrl.startsWith('https://tmpfiles.org/')) {
+          const directUrl = rawUrl.replace('https://tmpfiles.org/', 'https://tmpfiles.org/dl/');
+          return NextResponse.json({ success: true, url: directUrl }, { headers: corsHeaders });
+        }
       }
+    } catch (tmpErr) {
+      console.warn('tmpfiles.org upload failed, falling back to database PDF store:', tmpErr);
+    }
+
+    // Fallback: Save PDF in database and serve via GET /api/upload-pdf?id=...
+    const record = await prisma.pdfFile.create({
+      data: {
+        name: safeFileName,
+        data: String(fileData),
+      },
     });
 
-    if (!uploadRes.ok) {
-      throw new Error(`Failed to upload to temporary hosting: ${uploadRes.statusText}`);
-    }
+    const origin =
+      req.nextUrl.origin && !req.nextUrl.origin.includes('localhost')
+        ? req.nextUrl.origin
+        : 'https://www.togethertechgroups.in';
+    const directDbUrl = `${origin}/api/upload-pdf?id=${record.id}`;
 
-    const downloadUrl = await uploadRes.text();
-    if (!downloadUrl || !downloadUrl.startsWith('https://')) {
-      throw new Error('Temporary hosting returned an invalid URL');
-    }
-
-    return NextResponse.json({ success: true, url: downloadUrl.trim() }, { headers: corsHeaders });
+    return NextResponse.json({ success: true, url: directDbUrl }, { headers: corsHeaders });
   } catch (err: any) {
     console.error('Server PDF upload helper failed:', err);
     return NextResponse.json({ error: err.message || 'Internal Server Error' }, { status: 500, headers: corsHeaders });

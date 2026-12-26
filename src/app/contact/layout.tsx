@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Contact Us | Get a Free Quote — Together Tech',
-  description: 'Contact Together Tech for website development, software development, mobile app development, SEO, digital marketing, and IT services. Get a free project quote today.',
+  title: 'Contact Us | Free Quote — Website & App Developers in Chennai',
+  description: 'Contact Together Tech, Saidapet, Chennai for website, software, mobile app and digital marketing quotes. Call +91 8608193695 / +91 9047549682 or WhatsApp for a free consultation.',
   keywords: [
-    'Contact Together Tech', 'Get a Quote IT Services', 'Website Development Quote',
-    'Software Development Contact', 'Digital Marketing Agency Contact Chennai'
+    'Contact Together Tech', 'website developers Chennai contact', 'get website development quote Chennai',
+    'software company Chennai contact', 'app developers Saidapet', 'Digital Marketing Agency Contact Chennai'
   ],
   alternates: { canonical: 'https://www.togethertechgroups.in/contact' },
   openGraph: {

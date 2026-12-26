@@ -1,9 +1,22 @@
+@import "lenis/dist/lenis.css";
 @import "../components/ui/BorderGlow.css";
 @import "../components/ui/CardSwap.css";
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@font-face {
+  font-family: 'Dantene';
+  src: url('/fonts/Dantene.otf') format('opentype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+.font-dantene {
+  font-family: 'Dantene', Georgia, serif !important;
+}
 
 @font-face {
   font-family: 'Hoshiko Satsuki';
@@ -82,6 +95,10 @@
   font-family: 'Rustic Delight', sans-serif !important;
 }
 
+.font-playfair {
+  font-family: var(--font-playfair), Georgia, 'Times New Roman', serif !important;
+}
+
 
 
 :root {
@@ -92,15 +109,14 @@
 }
 
 html {
-  scroll-behavior: smooth;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 body {
   color: var(--foreground);
   background: var(--background);
   font-family: var(--font-outfit), system-ui, -apple-system, sans-serif;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* Custom Scrollbar */
@@ -233,4 +249,25 @@ body {
 .animate-border-flow {
   background-size: 200% 200%;
   animation: gradient-shift 6s ease infinite;
+}
+
+/* Infinite smooth client logo marquee */
+@keyframes client-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-client-marquee {
+  animation: client-marquee 34s linear infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-client-marquee {
+    animation: none;
+  }
 }

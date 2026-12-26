@@ -1,7 +1,13 @@
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import {
+  computeDocumentFinancials,
+  findCustomerForDoc,
+  sendPaymentReminderViaWhatsApp,
+  sendQuotationReminderViaWhatsApp,
+} from '../utils/whatsappApi';
 
-export default function Documents({ documents, setDocuments, showToast }) {
+export default function Documents({ settings = {}, customers = [], documents, payments = [], setDocuments, showToast }) {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('Invoice'); // 'Invoice' or 'Quotation'
   const [custQuery, setCustQuery] = useState('');
@@ -70,12 +76,48 @@ export default function Documents({ documents, setDocuments, showToast }) {
     setDateQuery('');
   };
 
-  const handleBatchSend = () => {
-    showToast(`Sending ${selectedIds.length} reminders...`, 'info_outline');
-    setTimeout(() => {
-      showToast('Batch reminders sent successfully!');
+  const handleBatchSend = async () => {
+    if (selectedIds.length === 0) return;
+    showToast(`Sending ${selectedIds.length} reminders via WhatsApp API...`, 'info_outline');
+    let sentCount = 0;
+    let failCount = 0;
+
+    for (const docId of selectedIds) {
+      const doc = documents.find((d) => d.id === docId);
+      if (!doc) continue;
+      const clientInfo = findCustomerForDoc(doc, customers);
+      try {
+        if (doc.type === 'Quotation') {
+          await sendQuotationReminderViaWhatsApp({
+            customer: clientInfo,
+            quotation: doc,
+            settings,
+          });
+        } else {
+          const { totalPaid, balance } = computeDocumentFinancials(doc, payments);
+          await sendPaymentReminderViaWhatsApp({
+            customer: clientInfo,
+            invoice: doc,
+            paid: totalPaid,
+            balance: balance > 0 ? balance : doc.amount,
+            settings,
+          });
+        }
+        sentCount += 1;
+      } catch (err) {
+        console.error(`Reminder failed for ${docId}:`, err);
+        failCount += 1;
+      }
+    }
+
+    if (sentCount > 0 && failCount === 0) {
+      showToast(`Sent ${sentCount} reminder(s) via WhatsApp API! ✅`);
       setSelectedIds([]);
-    }, 1200);
+    } else if (sentCount > 0) {
+      showToast(`Sent ${sentCount} reminder(s); ${failCount} failed (check customer phone/API).`);
+    } else {
+      showToast('Failed to send selected reminders via API.', 'error');
+    }
   };
 
   const handleExport = () => {

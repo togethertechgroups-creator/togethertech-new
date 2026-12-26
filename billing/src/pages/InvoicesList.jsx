@@ -1,10 +1,17 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import {
+  computeDocumentFinancials,
+  findCustomerForDoc,
+  sendDocumentViaWhatsApp,
+  sendPaymentReminderViaWhatsApp,
+} from '../utils/whatsappApi';
 
-export default function InvoicesList({ documents, setDocuments, showToast }) {
+export default function InvoicesList({ settings = {}, customers = [], documents, payments = [], setDocuments, showToast }) {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
+  const [sendingActionId, setSendingActionId] = useState(null);
   
   // State for actions dropdown
   const [activeDropdownId, setActiveDropdownId] = useState(null);
@@ -41,15 +48,62 @@ export default function InvoicesList({ documents, setDocuments, showToast }) {
   const handleManageClick = (e, id) => {
     e.stopPropagation();
     const rect = e.currentTarget.getBoundingClientRect();
-    const dropdownHeight = 220; // estimated dropdown height in px
+    const dropdownHeight = 290; // estimated dropdown height in px
     const spaceBelow = window.innerHeight - rect.bottom;
     const openUpward = spaceBelow < dropdownHeight;
     setDropdownCoords({
-      top: openUpward ? rect.top - dropdownHeight - 4 : rect.bottom + 4,
-      left: rect.right - 192,
+      top: openUpward ? Math.max(12, rect.top - dropdownHeight - 4) : rect.bottom + 4,
+      left: rect.right - 208,
       openUpward
     });
     setActiveDropdownId(activeDropdownId === id ? null : id);
+  };
+
+  const handleSendInvoiceApi = async (doc) => {
+    setActiveDropdownId(null);
+    const clientInfo = findCustomerForDoc(doc, customers);
+    setSendingActionId(doc.id);
+    try {
+      await sendDocumentViaWhatsApp({
+        doc,
+        clientInfo,
+        settings,
+        payments,
+        onStatus: (msg) => showToast(msg),
+      });
+      if (doc.status === 'DRAFT') {
+        setDocuments(prev => prev.map(d => d.id === doc.id ? { ...d, status: 'SENT' } : d));
+      }
+      showToast(`Invoice #${doc.id} sent via WhatsApp API! ✅`);
+    } catch (err) {
+      console.error('Invoice WhatsApp API send failed:', err);
+      showToast(`WhatsApp API Error: ${err.message || 'Failed to send invoice'}`, 'error');
+    } finally {
+      setSendingActionId(null);
+    }
+  };
+
+  const handleSendReminderApi = async (doc) => {
+    setActiveDropdownId(null);
+    const clientInfo = findCustomerForDoc(doc, customers);
+    const { totalPaid, balance } = computeDocumentFinancials(doc, payments);
+    setSendingActionId(doc.id);
+    try {
+      showToast(`Sending payment reminder for #${doc.id} via API...`);
+      await sendPaymentReminderViaWhatsApp({
+        customer: clientInfo,
+        invoice: doc,
+        paid: totalPaid,
+        balance: balance > 0 ? balance : doc.amount,
+        settings,
+      });
+      showToast(`Payment reminder for #${doc.id} sent via WhatsApp API! ✅`);
+    } catch (err) {
+      console.error('Payment reminder API send failed:', err);
+      showToast(`Reminder API Error: ${err.message || 'Failed to send reminder'}`, 'error');
+    } finally {
+      setSendingActionId(null);
+    }
   };
 
   const handleMarkAsPaid = (id) => {
@@ -222,13 +276,33 @@ export default function InvoicesList({ documents, setDocuments, showToast }) {
               position: 'fixed', 
               top: `${dropdownCoords.top}px`, 
               left: `${dropdownCoords.left}px`,
-              width: '12rem',
+              width: '13rem',
               maxHeight: '80vh',
               overflowY: 'auto'
             }}
             onClick={(e) => e.stopPropagation()}
             className="bg-white border border-outline-variant rounded-xl shadow-xl z-50 divide-y divide-outline-variant overflow-hidden animate-fade-in text-left"
           >
+            <div className="py-1">
+              <button
+                onClick={() => handleSendInvoiceApi(activeDocForDropdown)}
+                disabled={sendingActionId === activeDocForDropdown.id}
+                className="w-full px-md py-xs text-xs text-secondary font-bold hover:bg-surface-container flex items-center gap-sm cursor-pointer bg-white disabled:opacity-50"
+              >
+                <span className="material-symbols-outlined text-sm">send</span>
+                Send Invoice (API)
+              </button>
+              {activeDocForDropdown.status !== 'PAID' && (
+                <button
+                  onClick={() => handleSendReminderApi(activeDocForDropdown)}
+                  disabled={sendingActionId === activeDocForDropdown.id}
+                  className="w-full px-md py-xs text-xs text-amber-700 font-bold hover:bg-amber-50 flex items-center gap-sm cursor-pointer bg-white disabled:opacity-50"
+                >
+                  <span className="material-symbols-outlined text-sm">notifications_active</span>
+                  Send Reminder (API)
+                </button>
+              )}
+            </div>
             <div className="py-1">
               <button
                 onClick={() => {

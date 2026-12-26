@@ -118,8 +118,8 @@ export default function PrivacyPage() {
               </p>
               <div className="p-6 rounded-2xl bg-white border border-slate-200 mt-4 text-sm font-bold text-brandDark space-y-1 max-w-sm">
                 <p>Together Tech Groups</p>
-                <p className="text-brandGray font-medium">Email: togethertechgroups@gmail.com</p>
-                <p className="text-brandGray font-medium">Phone: +91 90475 49682</p>
+                <p className="text-brandGray font-medium">Email: info@togethertechgroups.in</p>
+                <p className="text-brandGray font-medium">Phone: +91 8608193695, +91 90475 49682</p>
                 <p className="text-brandGray font-medium">Address: IT Corridor, Chennai, India</p>
               </div>
             </div>

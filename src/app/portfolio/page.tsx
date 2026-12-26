@@ -2,8 +2,8 @@ import { prisma } from '@/lib/db';
 import PortfolioClient from '@/components/PortfolioClient';
 
 export const metadata = {
-  title: 'Portfolio | Together Tech — Web, App & Software Projects',
-  description: 'Explore Together Tech\'s project portfolio — custom websites, mobile apps, POS software, eCommerce platforms, and branding work delivered for clients across India.',
+  title: 'Portfolio | Website, App & Software Projects in Chennai',
+  description: 'See real projects by Together Tech, Chennai — custom websites, mobile apps, billing & POS software, CRM dashboards and eCommerce platforms delivered for clients across India.',
   keywords: ['Together Tech Portfolio', 'Web Development Projects India', 'App Development Portfolio', 'Software Development Case Studies'],
   alternates: { canonical: 'https://www.togethertechgroups.in/portfolio' },
   openGraph: {

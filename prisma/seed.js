@@ -232,15 +232,6 @@ async function main() {
   // 5. Default Team Members
   const defaultTeam = [
     {
-      id: 'k-aarsha',
-      name: 'K. Aarsha',
-      role: 'Backend Architect',
-      photo: '/images/team/aarsha.jpg',
-      bio: 'Leading the core infrastructure, K. Aarsha is responsible for crafting reliable software solutions and complex backend logic that powers our high-performance applications.',
-      skills: 'Node.js, PostgreSQL, REST APIs, System Architecture, Docker, Python',
-      socialLinks: JSON.stringify({ linkedin: '#', github: '#', email: 'aarsha@togethertech.in' })
-    },
-    {
       id: 'p-priyadharshini',
       name: 'P. Priyadharshini',
       role: 'Mobile Specialist',

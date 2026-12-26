@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X, Home, User, Layers, Briefcase, Tag, Mail } from "lucide-react";
+import { Menu, X, Home, User, Layers, Briefcase, Tag, Mail, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -27,16 +27,16 @@ const NavLink = ({
     className={cn(
       "group flex items-center gap-1.5 text-xs md:text-sm font-semibold transition-all duration-200 whitespace-nowrap relative py-1.5 px-3 rounded-full",
       isActive
-        ? "text-[#EF8E01] font-bold"
+        ? "text-[#00A859] font-bold"
         : "text-slate-600 hover:text-brandDark hover:bg-slate-100"
     )}
   >
-    <Icon className={cn("w-4 h-4 transition-opacity", isActive ? "opacity-100" : "opacity-60 group-hover:opacity-100")} />
+    <Icon className={cn("w-4 h-4 transition-opacity", isActive ? "opacity-100 text-[#00A859]" : "opacity-60 group-hover:opacity-100")} />
     <span>{label}</span>
     {isActive && (
       <motion.span
         layoutId="activeNavLine"
-        className="absolute -bottom-1 left-3 right-3 h-0.5 bg-[#EF8E01] rounded-full"
+        className="absolute -bottom-1 left-3 right-3 h-0.5 bg-[#00A859] rounded-full"
         transition={{ type: "spring", stiffness: 380, damping: 30 }}
       />
     )}
@@ -104,9 +104,12 @@ export function NotchNavbar() {
           <div className="flex items-center gap-2 shrink-0">
             <Link
               href="/contact"
-              className="px-5 py-2.5 rounded-full bg-brandGreen hover:bg-brandGreenHover text-brandDark text-xs sm:text-sm font-extrabold transition-all duration-200 shadow-md shadow-brandGreen/30 shrink-0"
+              className="px-5 py-2.5 rounded-full bg-[#1540B7] hover:bg-[#0F3296] text-white text-xs sm:text-sm font-bold flex items-center gap-2 transition-all duration-200 shadow-md shadow-[#1540B7]/25 shrink-0"
             >
-              Get a Quote
+              <span>Get a Quote</span>
+              <span className="flex items-center justify-center w-4 h-4 rounded-full bg-white/20">
+                <ArrowRight className="w-2.5 h-2.5 text-white" />
+              </span>
             </Link>
 
             <button
@@ -140,7 +143,7 @@ export function NotchNavbar() {
                     className={cn(
                       "flex items-center gap-3 p-3 rounded-xl transition-colors",
                       isActive
-                        ? "bg-[#EF8E01]/10 text-[#EF8E01] font-bold"
+                        ? "bg-[#00A859]/10 text-[#00A859] font-bold"
                         : "text-slate-600 hover:bg-slate-100 hover:text-brandDark"
                     )}
                     onClick={() => setIsMobileMenuOpen(false)}
@@ -152,10 +155,11 @@ export function NotchNavbar() {
               })}
               <Link
                 href="/contact"
-                className="mt-2 flex items-center justify-center gap-2 p-3 rounded-xl bg-brandGreen text-brandDark font-extrabold text-sm transition-all hover:bg-brandGreenHover"
+                className="mt-2 flex items-center justify-center gap-2 p-3 rounded-xl bg-[#1540B7] hover:bg-[#0F3296] text-white font-bold text-sm transition-all shadow-md shadow-[#1540B7]/25"
                 onClick={() => setIsMobileMenuOpen(false)}
               >
-                Get a Quote
+                <span>Get a Quote</span>
+                <ArrowRight className="w-4 h-4" />
               </Link>
             </nav>
           </motion.div>

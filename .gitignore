@@ -46,3 +46,14 @@ next-env.d.ts
 *.db-journal
 
 .vercel
+/dist/
+.vinext/
+.cloudflare/
+.dev.vars*
+
+# Unused large local assets & native Android build artifacts
+public/models/
+3b model/
+billing/android/
+font/
+src/app/wide_cinematic_modern_office_workspace_banner_st.png

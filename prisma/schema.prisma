@@ -4,7 +4,8 @@ datasource db {
 }
 
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
 }
 
 model User {
@@ -171,8 +172,8 @@ model BillingSettings {
   gstin        String   @default("27AAACF4582G1ZX")
   address      String   @default("Suite 405, Tech Plaza, Financial District,\nSan Francisco, CA 94105")
   website      String   @default("togethertechgroups.in")
-  email        String   @default("togethertechgroups@gmail.com")
-  phone        String   @default("+91 90475 49682")
+  email        String   @default("info@togethertechgroups.in")
+  phone        String   @default("+91 8608193695")
   accountNum   String   @default("8829 4410 2293")
   swift        String   @default("BNKUS00129")
   branch       String   @default("Global Business Center")

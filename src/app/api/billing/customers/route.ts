@@ -7,64 +7,6 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
 };
 
-const DEFAULT_CUSTOMERS = [
-  {
-    id: "CUST-001",
-    name: "ARUNRAJ .S",
-    tier: "Standard Partner",
-    gstin: "33AAACKH3W1Z1",
-    email: "arunraj@kh3wellness.com",
-    phone: "+91 98765 43210",
-    status: "ACTIVE",
-    spend: 8999,
-    address: "KH3 WELLNESS\nChennai, Tamil Nadu"
-  },
-  {
-    id: "CUST-002",
-    name: "MICRO LASER ART",
-    tier: "Standard Partner",
-    gstin: "33AAACMLA1Z2",
-    email: "info@microlaserart.com",
-    phone: "+91 98765 43211",
-    status: "ACTIVE",
-    spend: 4200,
-    address: "MICRO LASER ART\nChennai, Tamil Nadu"
-  },
-  {
-    id: "CUST-003",
-    name: "GOWTHAM",
-    tier: "Standard Partner",
-    gstin: "33AAACOLY1Z3",
-    email: "gowtham@olympiagym.com",
-    phone: "+91 98765 43212",
-    status: "ACTIVE",
-    spend: 5000,
-    address: "Olympia gym\nChennai, Tamil Nadu"
-  },
-  {
-    id: "CUST-004",
-    name: "ANJUGAM",
-    tier: "Standard Partner",
-    gstin: "33AAACANJ1Z4",
-    email: "anjugam@anjugamhotel.com",
-    phone: "+91 98765 43213",
-    status: "ACTIVE",
-    spend: 2500,
-    address: "ANJUGAM HOTEL\nChennai, Tamil Nadu"
-  },
-  {
-    id: "CUST-005",
-    name: "VICKY",
-    tier: "Standard Partner",
-    gstin: "33AAACBUN1Z5",
-    email: "vicky@beastfitness.com",
-    phone: "+91 98765 43214",
-    status: "ACTIVE",
-    spend: 10000,
-    address: "BEAST UNISEX FITNESS\nChennai, Tamil Nadu"
-  }
-];
-
 export async function OPTIONS() {
   return new NextResponse(null, {
     status: 204,
@@ -72,26 +14,12 @@ export async function OPTIONS() {
   });
 }
 
-// Get all customers (with auto-seeding if empty)
+// Get all customers (empty until created; never auto-seeds sample data)
 export async function GET() {
   try {
-    let customers = await prisma.billingCustomer.findMany({
+    const customers = await prisma.billingCustomer.findMany({
       orderBy: { createdAt: 'asc' },
     });
-
-    if (customers.length === 0) {
-      // Seed default customers
-      await Promise.all(
-        DEFAULT_CUSTOMERS.map((cust) =>
-          prisma.billingCustomer.create({
-            data: cust,
-          })
-        )
-      );
-      customers = await prisma.billingCustomer.findMany({
-        orderBy: { createdAt: 'asc' },
-      });
-    }
 
     return NextResponse.json(customers, { headers: corsHeaders });
   } catch (err: any) {
@@ -102,7 +30,7 @@ export async function GET() {
 // Create or update customer (upsert)
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const body: any = await req.json();
     const { id, name, tier, gstin, email, phone, status, spend, address } = body;
 
     if (!id || !name) {

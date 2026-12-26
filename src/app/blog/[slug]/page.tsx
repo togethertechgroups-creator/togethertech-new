@@ -9,11 +9,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const blog = await prisma.blog.findUnique({ where: { slug } });
   if (!blog) return { title: 'Blog Not Found' };
   
-  const title = `${blog.title} | Together Tech`;
+  const title = blog.seoTitle || `${blog.title} | Together Tech`;
   const description = blog.seoDescription || 'Read the full article on the Together Tech blog.';
   
   return {
-    title,
+    title: { absolute: title },
     description,
     alternates: {
       canonical: `https://www.togethertechgroups.in/blog/${slug}`,
@@ -210,7 +210,7 @@ export default async function BlogDetailPage({
                 </Link>
                 <div className="flex gap-2">
                   <a
-                    href="https://wa.me/919047549682?text=Hi%20Together%2520Tech,%20I%20read%20your%20article%20and%20need%20details%20about%20your%20services."
+                    href="https://wa.me/918608193695?text=Hi%20Together%2520Tech,%20I%20read%20your%20article%20and%20need%20details%20about%20your%20services."
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xxs font-bold text-center flex items-center justify-center space-x-1 transition-colors"
@@ -219,7 +219,7 @@ export default async function BlogDetailPage({
                     <span>WhatsApp</span>
                   </a>
                   <a
-                    href="tel:+919047549682"
+                    href="tel:+918608193695"
                     className="flex-1 py-2.5 bg-brandDark hover:bg-brandGreen text-white rounded-lg text-xxs font-bold text-center flex items-center justify-center space-x-1 transition-colors"
                   >
                     <Phone className="w-3.5 h-3.5" />

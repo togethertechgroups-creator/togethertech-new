@@ -165,33 +165,41 @@ export default function Dashboard({ customers, documents, payments }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {recentDocs.map((doc) => {
-                    let badgeClass = 'bg-gray-50 text-gray-700 border-gray-200';
-                    if (doc.status === 'PAID') badgeClass = 'bg-green-50 text-green-700 border-green-200';
-                    else if (doc.status === 'SENT' || doc.status === 'PENDING' || doc.status === 'APPROVED') badgeClass = 'bg-blue-50 text-blue-700 border-blue-200';
-                    else if (doc.status === 'OVERDUE') badgeClass = 'bg-red-50 text-red-700 border-red-200';
+                  {recentDocs.length === 0 ? (
+                    <tr>
+                      <td colSpan="3" className="px-md py-xl text-center text-xs text-on-surface-variant">
+                        No invoices or quotations yet on this device.
+                      </td>
+                    </tr>
+                  ) : (
+                    recentDocs.map((doc) => {
+                      let badgeClass = 'bg-gray-50 text-gray-700 border-gray-200';
+                      if (doc.status === 'PAID') badgeClass = 'bg-green-50 text-green-700 border-green-200';
+                      else if (doc.status === 'SENT' || doc.status === 'PENDING' || doc.status === 'APPROVED') badgeClass = 'bg-blue-50 text-blue-700 border-blue-200';
+                      else if (doc.status === 'OVERDUE') badgeClass = 'bg-red-50 text-red-700 border-red-200';
 
-                    return (
-                      <tr
-                        key={doc.id}
-                        onClick={() => handleRowClick(doc.id)}
-                        className="hover:bg-surface-container transition-colors cursor-pointer"
-                      >
-                        <td className="px-md py-md">
-                          <p className="font-body-sm text-body-sm font-bold text-primary">{doc.id}</p>
-                          <p className="font-label-caps text-[10px] text-on-surface-variant uppercase truncate max-w-[110px]">{doc.client}</p>
-                        </td>
-                        <td className="px-md py-md font-data-mono text-sm text-primary">
-                          ₹{doc.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                        </td>
-                        <td className="px-md py-md text-right">
-                          <span className={`inline-flex px-sm py-xs rounded-full ${badgeClass} text-[10px] font-bold border`}>
-                            {doc.status}
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                      return (
+                        <tr
+                          key={doc.id}
+                          onClick={() => handleRowClick(doc.id)}
+                          className="hover:bg-surface-container transition-colors cursor-pointer"
+                        >
+                          <td className="px-md py-md">
+                            <p className="font-body-sm text-body-sm font-bold text-primary">{doc.id}</p>
+                            <p className="font-label-caps text-[10px] text-on-surface-variant uppercase truncate max-w-[110px]">{doc.client}</p>
+                          </td>
+                          <td className="px-md py-md font-data-mono text-sm text-primary">
+                            ₹{doc.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </td>
+                          <td className="px-md py-md text-right">
+                            <span className={`inline-flex px-sm py-xs rounded-full ${badgeClass} text-[10px] font-bold border`}>
+                              {doc.status}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
                 </tbody>
               </table>
             </div>

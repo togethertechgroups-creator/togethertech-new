@@ -2,13 +2,21 @@ import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
+import {
+  findCustomerForDoc,
+  normalizePhoneNumber,
+  sendDocumentViaWhatsApp,
+  sendPaymentReminderViaWhatsApp,
+  sendQuotationReminderViaWhatsApp,
+} from '../utils/whatsappApi';
 
 export default function PdfPreview({ settings, customers, documents, setDocuments, payments, showToast }) {
   const navigate = useNavigate();
   const [selectedSignatureId, setSelectedSignatureId] = useState('');
-  const [showFallbackModal, setShowFallbackModal] = useState(false);
-  const [fallbackUrl, setFallbackUrl] = useState('');
+  const [showErrorModal, setShowErrorModal] = useState(false);
+  const [apiErrorMessage, setApiErrorMessage] = useState('');
   const [isSending, setIsSending] = useState(false);
+  const [isSendingReminder, setIsSendingReminder] = useState(false);
 
   const signatures = settings?.signatures || [];
   const selectedSignature = signatures.find(s => s.id === selectedSignatureId);
@@ -46,12 +54,7 @@ export default function PdfPreview({ settings, customers, documents, setDocument
 
   const clientInfo = useMemo(() => {
     if (!activeDoc) return null;
-    return customers.find((c) => c.name === activeDoc.client) || {
-      name: activeDoc.client,
-      email: 'accounts@clientcompany.com',
-      address: 'Standard Client Office Address',
-      phone: '+91 98765 43210'
-    };
+    return findCustomerForDoc(activeDoc, customers);
   }, [activeDoc, customers]);
 
   const calcs = useMemo(() => {
@@ -181,142 +184,74 @@ export default function PdfPreview({ settings, customers, documents, setDocument
   };
 
   const handleSend = async () => {
-    const rawPhone = clientInfo?.phone || '';
-    const cleanPhone = rawPhone.replace(/\D/g, '');
-    
-    if (!cleanPhone) {
-      showToast('Error: Customer does not have a phone number entered!', 'error');
+    const formattedPhone = normalizePhoneNumber(clientInfo?.phone);
+    if (!formattedPhone || formattedPhone.length < 10) {
+      showToast('Error: Customer does not have a valid phone number entered!', 'error');
       return;
-    }
-
-    let formattedPhone = cleanPhone;
-    if (formattedPhone.length === 10) {
-      formattedPhone = '91' + formattedPhone;
     }
 
     setIsSending(true);
     try {
-      showToast('Generating PDF for WhatsApp...', 'info_outline');
-      const invoiceElement = document.getElementById('invoice-print-area');
-      if (!invoiceElement) {
-        showToast('Error: Invoice print area not found', 'error');
-        setIsSending(false);
-        return;
-      }
-
-      // Hide shadows/borders temporarily for clean screenshot
-      const originalBoxShadow = invoiceElement.style.boxShadow;
-      const originalBorder = invoiceElement.style.border;
-      const originalBorderRadius = invoiceElement.style.borderRadius;
-
-      invoiceElement.style.boxShadow = 'none';
-      invoiceElement.style.border = 'none';
-      invoiceElement.style.borderRadius = '0';
-
-      const canvas = await html2canvas(invoiceElement, {
-        scale: 1.5,
-        useCORS: true,
-        backgroundColor: '#ffffff',
-        logging: false
+      await sendDocumentViaWhatsApp({
+        doc: activeDoc,
+        clientInfo,
+        settings,
+        payments,
+        signature: selectedSignature,
+        elementId: 'invoice-print-area',
+        onStatus: (msg) => showToast(msg, 'info_outline'),
       });
-
-      invoiceElement.style.boxShadow = originalBoxShadow;
-      invoiceElement.style.border = originalBorder;
-      invoiceElement.style.borderRadius = originalBorderRadius;
-
-      const imageData = canvas.toDataURL('image/jpeg', 0.85);
-      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-      const pdfWidth = 210;
-      const pdfHeight = 297;
-      const imageHeight = (canvas.height * pdfWidth) / canvas.width;
-
-      let heightLeft = imageHeight;
-      let position = 0;
-
-      pdf.addImage(imageData, 'JPEG', 0, position, pdfWidth, imageHeight);
-      heightLeft -= pdfHeight;
-
-      while (heightLeft > 0) {
-        position = heightLeft - imageHeight;
-        pdf.addPage();
-        pdf.addImage(imageData, 'JPEG', 0, position, pdfWidth, imageHeight);
-        heightLeft -= pdfHeight;
-      }
-
-      const pdfBlob = pdf.output('blob');
-
-      // Convert PDF Blob to Base64 string for clean JSON upload (bypasses FormData/CORS boundaries issues)
-      const blobToBase64 = (blob) => {
-        return new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onloadend = () => {
-            const base64String = reader.result.split(',')[1];
-            resolve(base64String);
-          };
-          reader.onerror = reject;
-          reader.readAsDataURL(blob);
-        });
-      };
-
-      showToast('Preparing PDF for transmission...', 'info_outline');
-      const base64Data = await blobToBase64(pdfBlob);
-
-      showToast('Uploading PDF for WhatsApp delivery...', 'info_outline');
-
-      const uploadRes = await fetch('https://www.togethertechgroups.in/api/upload-pdf', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          fileData: base64Data,
-          fileName: `${activeDoc.id}.pdf`,
-          fileType: 'application/pdf'
-        })
-      });
-
-      if (!uploadRes.ok) {
-        throw new Error('Upload to custom server failed');
-      }
-
-      const uploadData = await uploadRes.json();
-      if (!uploadData.success || !uploadData.url) {
-        throw new Error('Upload helper failed to return direct URL');
-      }
-
-      const publicUrl = uploadData.url;
-
-      showToast('Sending via Metamerged WhatsApp API...', 'send');
-
-      const apiToken = '6706963cd785e0eefa38f06c81e39cd3';
-      const messageText = `Here is your ${activeDoc.type} #${activeDoc.id} from ${settings?.businessName || 'Together Tech'}.`;
-      const apiUrl = `https://api.metamerged.com/api/send?number=${formattedPhone}&type=document&message=${encodeURIComponent(messageText)}&document_url=${encodeURIComponent(publicUrl)}&file_name=${encodeURIComponent(activeDoc.id + '.pdf')}&access_token=${apiToken}`;
-
-      // Use mode: 'no-cors' to prevent browser from blocking the request due to missing CORS headers on Metamerged API
-      await fetch(apiUrl, { mode: 'no-cors' });
 
       if (setDocuments && activeDoc) {
-        setDocuments(prevDocs => prevDocs.map(doc => {
-          if (doc.id === activeDoc.id) {
-            return { ...doc, status: 'SENT' };
-          }
-          return doc;
-        }));
+        setDocuments((prevDocs) =>
+          prevDocs.map((doc) => (doc.id === activeDoc.id ? { ...doc, status: 'SENT' } : doc))
+        );
       }
 
-      showToast('Document sent successfully to customer via WhatsApp! ✅');
+      showToast(`${activeDoc.type} #${activeDoc.id} sent via WhatsApp API! ✅`);
       navigate(activeDoc.type === 'Invoice' ? '/invoices' : '/quotations');
     } catch (err) {
       console.error('WhatsApp API delivery failed:', err);
-      showToast(`Error: ${err.message || 'Unknown error'}.`, 'error');
-      
-      // Fallback: Set modal state to ask user before opening WhatsApp Web/App
-      const message = `Hello ${clientInfo?.name || ''},\n\nPlease find your ${activeDoc.type} *#${activeDoc.id}* from *${settings?.businessName || 'Together Tech'}*.\n\nAmount: ₹${(activeDoc.amount || 0).toLocaleString()}\nDate: ${activeDoc.date}\n\nThank you!`;
-      const waUrl = `https://wa.me/${formattedPhone}?text=${encodeURIComponent(message)}`;
-      setFallbackUrl(waUrl);
-      setShowFallbackModal(true);
+      const errText = err?.message || 'Delivery failed';
+      setApiErrorMessage(errText);
+      showToast(`WhatsApp API Error: ${errText}`, 'error');
+      setShowErrorModal(true);
     } finally {
       setIsSending(false);
+    }
+  };
+
+  const handleSendReminder = async () => {
+    const formattedPhone = normalizePhoneNumber(clientInfo?.phone);
+    if (!formattedPhone || formattedPhone.length < 10) {
+      showToast('Error: Customer does not have a valid phone number entered!', 'error');
+      return;
+    }
+
+    setIsSendingReminder(true);
+    try {
+      showToast(`Sending ${activeDoc.type} reminder via WhatsApp API...`, 'info_outline');
+      if (activeDoc.type === 'Quotation') {
+        await sendQuotationReminderViaWhatsApp({
+          customer: clientInfo,
+          quotation: activeDoc,
+          settings,
+        });
+      } else {
+        await sendPaymentReminderViaWhatsApp({
+          customer: clientInfo,
+          invoice: activeDoc,
+          paid: paymentSummary.totalPaid,
+          balance: paymentSummary.balance > 0 ? paymentSummary.balance : activeDoc.amount,
+          settings,
+        });
+      }
+      showToast(`Reminder for #${activeDoc.id} sent via WhatsApp API! ✅`);
+    } catch (err) {
+      console.error('WhatsApp API reminder failed:', err);
+      showToast(`Reminder API Error: ${err.message || 'Delivery failed'}`, 'error');
+    } finally {
+      setIsSendingReminder(false);
     }
   };
 
@@ -540,7 +475,7 @@ export default function PdfPreview({ settings, customers, documents, setDocument
       </div>
 
       {/* Sidebar Action panel */}
-      <aside className="w-full md:w-80 bg-surface-container-low border-l border-outline-variant p-lg flex flex-col gap-md print:hidden sticky top-[64px] h-[calc(100vh-64px)] z-20 shrink-0">
+      <aside className="w-full md:w-80 bg-surface-container-low border-t md:border-t-0 md:border-l border-outline-variant p-lg flex flex-col gap-md print:hidden md:sticky md:top-[64px] md:h-[calc(100vh-64px)] z-20 shrink-0">
         <div className="space-y-sm">
           <h3 className="font-title-sm text-title-sm text-primary font-bold">Actions</h3>
           <p className="text-body-sm text-on-surface-variant">Review the high-fidelity document before distribution.</p>
@@ -591,12 +526,23 @@ export default function PdfPreview({ settings, customers, documents, setDocument
           
           <button
             onClick={handleSend}
-            disabled={isSending}
+            disabled={isSending || isSendingReminder}
             className="flex items-center justify-center gap-sm bg-white border border-primary text-primary py-md px-lg rounded-full font-bold hover:bg-surface-container-high transition-all active:scale-[0.98] cursor-pointer text-xs font-label-caps disabled:opacity-60 disabled:cursor-not-allowed"
           >
             <span className={`material-symbols-outlined ${isSending ? 'animate-spin' : ''}`}>{isSending ? 'sync' : 'send'}</span>
-            {isSending ? 'Sending...' : 'Send to Customer'}
+            {isSending ? 'Sending...' : 'Send to Customer (API)'}
           </button>
+
+          {activeDoc.type !== 'Receipt' && (activeDoc.type === 'Quotation' || paymentSummary.balance > 0 || activeDoc.status !== 'PAID') && (
+            <button
+              onClick={handleSendReminder}
+              disabled={isSendingReminder || isSending}
+              className="flex items-center justify-center gap-sm bg-amber-50 border border-amber-400 text-amber-800 py-md px-lg rounded-full font-bold hover:bg-amber-100 transition-all active:scale-[0.98] cursor-pointer text-xs font-label-caps disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              <span className={`material-symbols-outlined ${isSendingReminder ? 'animate-spin' : ''}`}>{isSendingReminder ? 'sync' : 'notifications_active'}</span>
+              {isSendingReminder ? 'Sending Reminder...' : 'Send Reminder (API)'}
+            </button>
+          )}
           
           <button
             onClick={() => window.print()}
@@ -625,17 +571,17 @@ export default function PdfPreview({ settings, customers, documents, setDocument
         </div>
       </aside>
 
-      {/* Fallback Manual Send Modal */}
-      {showFallbackModal && (
+      {/* API Delivery Error Modal (No manual WhatsApp redirect) */}
+      {showErrorModal && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-md animate-fade-in">
           <div className="bg-white dark:bg-surface-container-highest rounded-2xl max-w-md w-full border border-outline-variant shadow-2xl overflow-hidden p-lg flex flex-col gap-md animate-scale-in">
             <div className="flex items-start justify-between border-b border-outline-variant pb-md">
               <div className="flex items-center gap-sm text-error">
                 <span className="material-symbols-outlined text-[28px]">warning</span>
-                <h3 className="font-title-md text-title-md font-bold text-on-surface">API Delivery Failed</h3>
+                <h3 className="font-title-md text-title-md font-bold text-on-surface">WhatsApp API Delivery Failed</h3>
               </div>
               <button 
-                onClick={() => setShowFallbackModal(false)}
+                onClick={() => setShowErrorModal(false)}
                 className="text-on-surface-variant hover:text-error cursor-pointer rounded-full p-xs hover:bg-surface-container transition-all"
               >
                 <span className="material-symbols-outlined text-[20px]">close</span>
@@ -644,29 +590,34 @@ export default function PdfPreview({ settings, customers, documents, setDocument
 
             <div className="space-y-sm py-xs text-left">
               <p className="text-body-md text-on-surface-variant leading-relaxed">
-                We couldn't deliver the document automatically via the background API. 
+                Could not deliver this document via MetaMerged WhatsApp API.
               </p>
-              <p className="text-body-sm text-on-surface-variant/80 italic bg-surface-container-low p-sm rounded-lg border border-outline-variant/50">
-                You can choose to open WhatsApp manually to send the message directly to the customer.
+              {apiErrorMessage && (
+                <p className="text-xs font-bold text-error bg-red-50 p-sm rounded-lg border border-red-200 font-data-mono break-words">
+                  Reason: {apiErrorMessage}
+                </p>
+              )}
+              <p className="text-body-sm text-on-surface-variant/80 bg-surface-container-low p-sm rounded-lg border border-outline-variant/50">
+                Check your active MetaMerged Access Token in Settings or verify your customer phone number.
               </p>
             </div>
 
             <div className="flex items-center justify-end gap-sm border-t border-outline-variant pt-md mt-sm">
               <button
-                onClick={() => setShowFallbackModal(false)}
+                onClick={() => setShowErrorModal(false)}
                 className="px-lg py-md border border-outline text-on-surface rounded-full font-bold hover:bg-surface-container-high transition-all active:scale-[0.98] cursor-pointer text-xs uppercase tracking-wider"
               >
-                Cancel
+                Close
               </button>
               <button
                 onClick={() => {
-                  window.open(fallbackUrl, '_blank');
-                  setShowFallbackModal(false);
+                  setShowErrorModal(false);
+                  navigate('/settings');
                 }}
                 className="flex items-center gap-xs px-lg py-md bg-primary text-white rounded-full font-bold hover:brightness-110 shadow-md transition-all active:scale-[0.98] cursor-pointer text-xs uppercase tracking-wider"
               >
-                <span className="material-symbols-outlined text-[16px]">open_in_new</span>
-                Send Manually
+                <span className="material-symbols-outlined text-[16px]">settings</span>
+                API Settings
               </button>
             </div>
           </div>

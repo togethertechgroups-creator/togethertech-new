@@ -3,8 +3,8 @@ import HomeClient from '@/components/HomeClient';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Together Tech | #1 Software, Website & Mobile App Development Company in Chennai',
-  description: 'Together Tech is a leading IT Services company in Chennai offering Website Development, Software Development, Mobile App Development, SEO, Digital Marketing, UI/UX Design & Branding across India. Get a free quote today.',
+  title: 'Website, Software & Mobile App Development Company in Chennai | Together Tech',
+  description: 'Together Tech is a Chennai IT company building custom websites (from ₹7,000), ERP/CRM software, Flutter mobile apps, SEO and digital marketing for businesses across India. 26+ projects delivered. Get a free quote.',
   keywords: [
     'website developers in chennai', 'app developers in chennai',
     'best website developers in chennai', 'best app developers in chennai',
@@ -21,8 +21,8 @@ export const metadata: Metadata = {
     canonical: 'https://www.togethertechgroups.in',
   },
   openGraph: {
-    title: 'Together Tech | Software, Website & Mobile App Development Company',
-    description: 'Together Tech delivers premium Website Development, Software, Mobile Apps, Digital Marketing, SEO & UI/UX Design for businesses across India. Trusted by 50+ brands.',
+    title: 'Website, Software & Mobile App Development Company in Chennai | Together Tech',
+    description: 'Together Tech delivers custom Website Development, Software, Mobile Apps, Digital Marketing, SEO & UI/UX Design for businesses across India. 26+ projects delivered.',
     url: 'https://www.togethertechgroups.in',
     siteName: 'Together Tech',
     locale: 'en_IN',
@@ -64,7 +64,12 @@ export default async function Home() {
   });
 
   const teamMembers = await prisma.teamMember.findMany({
-    where: { status: 'ACTIVE' },
+    where: {
+      status: 'ACTIVE',
+      NOT: {
+        id: 'k-aarsha',
+      },
+    },
     orderBy: { createdAt: 'asc' },
   });
 

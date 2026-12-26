@@ -4,7 +4,7 @@ import { prisma } from '@/lib/db';
 // 1. Submit Enquiry (Public)
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const body: any = await req.json();
     const { name, mobile, email, businessName, requiredService, budget, message } = body;
 
     if (!name || !mobile || !email || !requiredService || !budget || !message) {
@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Mock email notification trigger
-    console.log(`[EMAIL NOTIFICATION MOCK] Send to: togethertechgroups@gmail.com. Content: New enquiry received from ${name} (${email}) for service: ${requiredService}.`);
+    console.log(`[EMAIL NOTIFICATION MOCK] Send to: info@togethertechgroups.in. Content: New enquiry received from ${name} (${email}) for service: ${requiredService}.`);
 
     return NextResponse.json({ success: true, enquiry });
   } catch (err: any) {

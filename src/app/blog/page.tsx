@@ -4,8 +4,8 @@ import { ArrowRight, Calendar, User, ChevronRight } from 'lucide-react';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Blog | Together Tech',
-  description: 'Stay updated with the latest trends in custom software development, eCommerce websites, mobile app innovations, and digital marketing strategies from Together Tech Chennai.',
+  title: 'Blog | Website, Software, App & SEO Guides for Chennai Businesses',
+  description: 'Practical guides on website cost, ERP & CRM software, billing & POS systems, Flutter apps and local SEO — written by the Together Tech team in Chennai.',
   alternates: {
     canonical: 'https://www.togethertechgroups.in/blog',
   },

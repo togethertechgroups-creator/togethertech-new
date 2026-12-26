@@ -3,8 +3,8 @@
 import { Phone, MessageCircle } from 'lucide-react';
 
 export default function FloatingButtons() {
-  const whatsappNumber = '919047549682';
-  const callNumber = '+919047549682';
+  const whatsappNumber = '918608193695';
+  const callNumber = '+918608193695';
   const message = 'Hi Together Tech, I need details about your IT services. Please contact me.';
   const encodedMessage = encodeURIComponent(message);
 
@@ -18,7 +18,7 @@ export default function FloatingButtons() {
       >
         <Phone className="w-6 h-6 transition-transform duration-300 group-hover:rotate-12" />
         <span className="absolute left-16 bg-brandDark border border-slate-700 text-white font-bold text-xs py-1.5 px-3 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300 whitespace-nowrap pointer-events-none shadow-md">
-          Call +91 90475 49682
+          Call +91 8608193695 / +91 90475 49682
         </span>
       </a>
 

@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { normalizePhoneNumber, sendDocumentViaWhatsApp } from '../utils/whatsappApi';
 
 export default function CreateQuotation({ settings, customers, documents, setDocuments, showToast }) {
   const navigate = useNavigate();
   const { id } = useParams();
+  const [sending, setSending] = useState(false);
 
   const isEditMode = !!id;
 
@@ -100,9 +102,14 @@ export default function CreateQuotation({ settings, customers, documents, setDoc
   };
 
   const handleSave = (isDraft) => {
+    if (!selectedClient) {
+      showToast('Please select or add a customer first.', 'error_outline');
+      return;
+    }
+
     const docData = {
       id: quoteNo,
-      client: selectedClient || 'Nova Logistics Ltd',
+      client: selectedClient,
       type: 'Quotation',
       date: issueDate,
       expiryDate: expiryDate,
@@ -124,6 +131,54 @@ export default function CreateQuotation({ settings, customers, documents, setDoc
       showToast(isDraft ? 'Quotation draft saved' : 'Quotation saved successfully');
     }
     navigate('/quotations');
+  };
+
+  const handleSaveAndSend = async () => {
+    const phone = normalizePhoneNumber(clientDetails?.phone);
+    if (!selectedClient || !clientDetails || phone.length < 10) {
+      showToast('Please select a customer with a valid phone number before sending.', 'error_outline');
+      return;
+    }
+
+    const docData = {
+      id: quoteNo,
+      client: selectedClient,
+      type: 'Quotation',
+      date: issueDate,
+      expiryDate: expiryDate,
+      currency: currency,
+      billingAddress: billingAddress,
+      notes: notes,
+      gstPercent: gstPercent,
+      discountPercent: discountPercent,
+      amount: grandTotal,
+      lineItems: lineItems,
+      status: 'SENT'
+    };
+
+    setSending(true);
+    try {
+      if (isEditMode) {
+        setDocuments(prev => prev.map(doc => doc.id === id ? docData : doc));
+      } else {
+        setDocuments(prev => [...prev, docData]);
+      }
+
+      await sendDocumentViaWhatsApp({
+        doc: docData,
+        clientInfo: clientDetails,
+        settings,
+        onStatus: (msg) => showToast(msg),
+      });
+
+      showToast(`Quotation #${docData.id} saved & sent via WhatsApp API! ✅`);
+      navigate('/quotations');
+    } catch (err) {
+      console.error('Save & Send quotation failed:', err);
+      showToast(`Quotation saved, but WhatsApp API failed: ${err.message || 'Unknown error'}`, 'error_outline');
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -217,10 +272,20 @@ export default function CreateQuotation({ settings, customers, documents, setDoc
                     </option>
                   ))}
                 </select>
+                {customers.length === 0 && (
+                  <button
+                    type="button"
+                    onClick={() => navigate('/add-customer')}
+                    className="text-[11px] font-bold text-secondary hover:underline cursor-pointer"
+                  >
+                    + Add customer from this device
+                  </button>
+                )}
                 {clientDetails && (
                   <div className="mt-sm space-y-xs px-xs">
-                    <p className="text-body-sm text-on-surface-variant text-[11px] font-data-mono">GST: {clientDetails.gstin}</p>
-                    <p className="text-body-sm text-on-surface-variant font-data-mono text-[11px]">Email: {clientDetails.email}</p>
+                    {clientDetails.phone && <p className="text-body-sm text-on-surface-variant text-[11px] font-data-mono">Phone: {clientDetails.phone}</p>}
+                    {clientDetails.gstin && <p className="text-body-sm text-on-surface-variant text-[11px] font-data-mono">GST: {clientDetails.gstin}</p>}
+                    {clientDetails.email && <p className="text-body-sm text-on-surface-variant font-data-mono text-[11px]">Email: {clientDetails.email}</p>}
                   </div>
                 )}
               </div>
@@ -400,9 +465,19 @@ export default function CreateQuotation({ settings, customers, documents, setDoc
             </button>
             <button
               onClick={() => handleSave(false)}
-              className="px-xl py-sm bg-secondary text-on-secondary rounded-full font-label-caps text-label-caps hover:opacity-90 transition-opacity shadow-md flex items-center gap-sm cursor-pointer font-bold text-xs"
+              disabled={sending}
+              className="px-xl py-sm bg-secondary text-on-secondary rounded-full font-label-caps text-label-caps hover:opacity-90 transition-opacity shadow-md flex items-center gap-sm cursor-pointer font-bold text-xs disabled:opacity-60"
             >
               <span className="material-symbols-outlined text-[18px]">save</span> Save Quotation
+            </button>
+            <button
+              type="button"
+              onClick={handleSaveAndSend}
+              disabled={sending}
+              className="px-xl py-sm bg-primary text-white rounded-full font-label-caps text-label-caps hover:brightness-110 transition-all shadow-md flex items-center gap-sm cursor-pointer font-bold text-xs disabled:opacity-60"
+            >
+              <span className={`material-symbols-outlined text-[18px] ${sending ? 'animate-spin' : ''}`}>{sending ? 'sync' : 'send'}</span>
+              {sending ? 'Sending API...' : 'Save & Send (API)'}
             </button>
           </div>
         </div>

@@ -1,5 +1,9 @@
 import React, { useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import {
+  sendDocumentViaWhatsApp,
+  sendPaymentReminderViaWhatsApp,
+} from '../utils/whatsappApi';
 
 // Helper: compute invoice payment status
 function getInvoiceStatus(invoice, payments) {
@@ -7,7 +11,7 @@ function getInvoiceStatus(invoice, payments) {
     .filter(p => p.invoiceId === invoice.id)
     .reduce((sum, p) => sum + p.amount, 0);
   const balance = invoice.amount - paid;
-  const isOverdue = new Date(invoice.dueDate) < new Date() && balance > 0;
+  const isOverdue = invoice.dueDate && new Date(invoice.dueDate) < new Date() && balance > 0;
   if (balance <= 0) return { paid, balance: 0, status: 'PAID' };
   if (isOverdue) return { paid, balance, status: 'OVERDUE' };
   if (paid > 0) return { paid, balance, status: 'PARTIAL' };
@@ -16,9 +20,10 @@ function getInvoiceStatus(invoice, payments) {
 
 const MODES = ['Cash', 'UPI', 'Bank Transfer', 'Card', 'Cheque'];
 
-export default function CustomerDueDetails({ customers, documents, payments, setPayments, setDocuments, showToast }) {
+export default function CustomerDueDetails({ settings = {}, customers, documents, payments, setPayments, setDocuments, showToast }) {
   const { id } = useParams();
   const navigate = useNavigate();
+  const [remindingTarget, setRemindingTarget] = useState(null);
 
   const customer = customers.find(c => c.id === id);
 
@@ -120,6 +125,71 @@ export default function CustomerDueDetails({ customers, documents, payments, set
     setDeletePayId(null);
   };
 
+  const handleSendTotalDueReminder = async () => {
+    if (totalDue <= 0) {
+      showToast('No pending balance to remind for this customer.');
+      return;
+    }
+    setRemindingTarget('ALL');
+    try {
+      showToast(`Sending due reminder to ${customer.name} via WhatsApp API...`);
+      await sendPaymentReminderViaWhatsApp({
+        customer,
+        invoicesList: enrichedInvoices,
+        totalDue,
+        settings,
+      });
+      showToast(`Payment reminder sent to ${customer.name} via API! ✅`);
+    } catch (err) {
+      console.error('Total due reminder failed:', err);
+      showToast(`Reminder API Error: ${err.message || 'Failed to send reminder'}`, 'error');
+    } finally {
+      setRemindingTarget(null);
+    }
+  };
+
+  const handleSendSingleReminder = async (inv) => {
+    setRemindingTarget(`REM-${inv.id}`);
+    try {
+      showToast(`Sending reminder for #${inv.id} via WhatsApp API...`);
+      await sendPaymentReminderViaWhatsApp({
+        customer,
+        invoice: inv,
+        paid: inv.paid,
+        balance: inv.balance,
+        settings,
+      });
+      showToast(`Reminder for #${inv.id} sent via API! ✅`);
+    } catch (err) {
+      console.error('Single invoice reminder failed:', err);
+      showToast(`Reminder API Error: ${err.message || 'Failed to send reminder'}`, 'error');
+    } finally {
+      setRemindingTarget(null);
+    }
+  };
+
+  const handleSendInvoicePdf = async (inv) => {
+    setRemindingTarget(`PDF-${inv.id}`);
+    try {
+      await sendDocumentViaWhatsApp({
+        doc: inv,
+        clientInfo: customer,
+        settings,
+        payments,
+        onStatus: (msg) => showToast(msg),
+      });
+      if (setDocuments && inv.status === 'DRAFT') {
+        setDocuments(prev => prev.map(d => d.id === inv.id ? { ...d, status: 'SENT' } : d));
+      }
+      showToast(`Invoice #${inv.id} sent via WhatsApp API! ✅`);
+    } catch (err) {
+      console.error('Invoice PDF API send failed:', err);
+      showToast(`WhatsApp API Error: ${err.message || 'Failed to send invoice'}`, 'error');
+    } finally {
+      setRemindingTarget(null);
+    }
+  };
+
   if (!customer) return (
     <div className="flex-grow p-lg flex items-center justify-center">
       <p className="text-on-surface-variant">Customer not found.</p>
@@ -150,13 +220,27 @@ export default function CustomerDueDetails({ customers, documents, payments, set
           <h1 className="font-display-lg text-display-lg text-primary font-bold">{customer.name}</h1>
           <p className="text-on-surface-variant text-xs mt-xs">{customer.tier} · GSTIN: {customer.gstin}</p>
         </div>
-        <button
-          onClick={() => handleOpenPayment()}
-          className="flex items-center gap-xs px-lg py-md bg-secondary text-white rounded-full font-bold text-xs hover:brightness-110 shadow-md transition-all active:scale-95 cursor-pointer shrink-0"
-        >
-          <span className="material-symbols-outlined text-[18px]">add</span>
-          Add Payment
-        </button>
+        <div className="flex flex-wrap items-center gap-sm shrink-0">
+          {totalDue > 0 && (
+            <button
+              onClick={handleSendTotalDueReminder}
+              disabled={remindingTarget === 'ALL'}
+              className="flex items-center gap-xs px-lg py-md bg-amber-500 text-white rounded-full font-bold text-xs hover:brightness-110 shadow-md transition-all active:scale-95 cursor-pointer disabled:opacity-60"
+            >
+              <span className={`material-symbols-outlined text-[18px] ${remindingTarget === 'ALL' ? 'animate-spin' : ''}`}>
+                {remindingTarget === 'ALL' ? 'sync' : 'notifications_active'}
+              </span>
+              {remindingTarget === 'ALL' ? 'Sending...' : 'Send Due Reminder (API)'}
+            </button>
+          )}
+          <button
+            onClick={() => handleOpenPayment()}
+            className="flex items-center gap-xs px-lg py-md bg-secondary text-white rounded-full font-bold text-xs hover:brightness-110 shadow-md transition-all active:scale-95 cursor-pointer shrink-0"
+          >
+            <span className="material-symbols-outlined text-[18px]">add</span>
+            Add Payment
+          </button>
+        </div>
       </div>
 
       {/* Summary Cards */}
@@ -235,15 +319,31 @@ export default function CustomerDueDetails({ customers, documents, payments, set
                     </span>
                   </td>
                   <td className="px-lg py-md">
-                    <div className="flex items-center gap-xs">
+                    <div className="flex flex-wrap items-center gap-xs">
                       {inv.balance > 0 && (
-                        <button
-                          onClick={() => handleOpenPayment(inv.id)}
-                          className="text-[10px] font-bold text-secondary border border-secondary rounded-full px-sm py-[2px] hover:bg-secondary hover:text-white transition-colors cursor-pointer"
-                        >
-                          Pay Now
-                        </button>
+                        <>
+                          <button
+                            onClick={() => handleOpenPayment(inv.id)}
+                            className="text-[10px] font-bold text-secondary border border-secondary rounded-full px-sm py-[2px] hover:bg-secondary hover:text-white transition-colors cursor-pointer"
+                          >
+                            Pay Now
+                          </button>
+                          <button
+                            onClick={() => handleSendSingleReminder(inv)}
+                            disabled={remindingTarget === `REM-${inv.id}`}
+                            className="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-300 rounded-full px-sm py-[2px] hover:bg-amber-500 hover:text-white transition-colors cursor-pointer disabled:opacity-50"
+                          >
+                            {remindingTarget === `REM-${inv.id}` ? 'Sending...' : 'Remind (API)'}
+                          </button>
+                        </>
                       )}
+                      <button
+                        onClick={() => handleSendInvoicePdf(inv)}
+                        disabled={remindingTarget === `PDF-${inv.id}`}
+                        className="text-[10px] font-bold text-primary bg-blue-50 border border-blue-200 rounded-full px-sm py-[2px] hover:bg-primary hover:text-white transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        {remindingTarget === `PDF-${inv.id}` ? 'Sending...' : 'Send PDF'}
+                      </button>
                       <button
                         onClick={() => {
                           localStorage.setItem('finops_preview_doc_id', inv.id);

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Outfit } from 'next/font/google';
+import { Outfit, Albert_Sans, Instrument_Serif, Poppins, Playfair_Display } from 'next/font/google';
 import localFont from 'next/font/local';
 import './globals.css';
 import ClientLayoutWrapper from '@/components/ClientLayoutWrapper';
@@ -10,6 +10,32 @@ const outfit = Outfit({
   subsets: ['latin'],
   variable: '--font-outfit',
   weight: ['300', '400', '500', '600', '700', '800'],
+});
+
+const albertSans = Albert_Sans({
+  subsets: ['latin'],
+  variable: '--font-albert-sans',
+  weight: ['300', '400', '500', '600'],
+});
+
+const instrumentSerif = Instrument_Serif({
+  subsets: ['latin'],
+  variable: '--font-instrument-serif',
+  weight: ['400'],
+  style: ['normal', 'italic'],
+});
+
+const poppins = Poppins({
+  subsets: ['latin'],
+  variable: '--font-poppins',
+  weight: ['800', '900'],
+});
+
+const playfair = Playfair_Display({
+  subsets: ['latin'],
+  variable: '--font-playfair',
+  weight: ['600', '700', '800'],
+  style: ['normal', 'italic'],
 });
 
 const hoshikoSatsuki = localFont({
@@ -33,6 +59,12 @@ const rusticDelight = localFont({
 const neogenBlack = localFont({
   src: './fonts/Neogen-Black.woff2',
   variable: '--font-neogen',
+  display: 'swap',
+});
+
+const soreanBold = localFont({
+  src: './fonts/SoreanBold.otf',
+  variable: '--font-sorean',
   display: 'swap',
 });
 
@@ -155,7 +187,7 @@ export default function RootLayout({
         },
         "contactPoint": {
           "@type": "ContactPoint",
-          "telephone": "+919047549682",
+          "telephone": ["+918608193695", "+919047549682"],
           "contactType": "customer service",
           "availableLanguage": ["English", "Tamil"]
         },
@@ -178,8 +210,8 @@ export default function RootLayout({
         ],
         "logo": "https://www.togethertechgroups.in/images/logo.png",
         "url": "https://www.togethertechgroups.in",
-        "telephone": "+919047549682",
-        "email": "togethertechgroups@gmail.com",
+        "telephone": ["+918608193695", "+919047549682"],
+        "email": "info@togethertechgroups.in",
         "foundingDate": "2021",
         "numberOfEmployees": { "@type": "QuantitativeValue", "minValue": 5, "maxValue": 20 },
         "address": {
@@ -270,7 +302,7 @@ export default function RootLayout({
   };
 
   return (
-    <html lang="en" className="scroll-smooth">
+    <html lang="en">
       <head>
         {/* Preload the primary heading font used above the fold */}
         <link
@@ -315,6 +347,13 @@ export default function RootLayout({
           type="font/woff2"
           crossOrigin="anonymous"
         />
+        <link
+          rel="preload"
+          href="/fonts/Dantene.otf"
+          as="font"
+          type="font/otf"
+          crossOrigin="anonymous"
+        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(globalSchema) }}
@@ -339,7 +378,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className={`${outfit.variable} ${hoshikoSatsuki.variable} ${eternalo.variable} ${rusticDelight.variable} ${neogenBlack.variable} antialiased bg-brandDark text-slate-100`}>
+      <body className={`${outfit.variable} ${albertSans.variable} ${instrumentSerif.variable} ${poppins.variable} ${playfair.variable} ${hoshikoSatsuki.variable} ${eternalo.variable} ${rusticDelight.variable} ${neogenBlack.variable} ${soreanBold.variable} antialiased bg-brandDark text-slate-100`}>
         <ClientLayoutWrapper>{children}</ClientLayoutWrapper>
         <SpeedInsights />
       </body>

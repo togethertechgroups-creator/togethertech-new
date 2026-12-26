@@ -1,0 +1,188 @@
+.tt-pf-stage {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #f2fcfc;
+}
+
+.tt-pf-figure {
+  margin: 0 auto;
+  position: relative;
+  flex: none;
+  width: 100%;
+  aspect-ratio: 1672 / 941;
+  container-type: inline-size;
+  isolation: isolate;
+  overflow: hidden;
+  user-select: none;
+}
+
+@media (max-width: 767px) {
+  .tt-pf-figure {
+    width: 165%;
+  }
+}
+
+.tt-pf-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+.tt-pf-canvas {
+  position: absolute;
+  left: 21.86%;
+  top: -7%;
+  width: 56.28%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.tt-pf-wing {
+  position: absolute;
+  inset: 0 50% 0 0;
+  overflow: hidden;
+  transform-origin: 66.23% 40%;
+  pointer-events: none;
+}
+
+.tt-pf-wing.tt-pf-right {
+  inset: 0 0 0 50%;
+  transform-origin: 33.77% 40%;
+}
+
+.tt-pf-wing img {
+  width: 200%;
+  max-width: none;
+}
+
+.tt-pf-wing.tt-pf-right img {
+  margin-left: -100%;
+}
+
+.tt-pf-flap {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: none;
+}
+
+.tt-pf-figure.tt-pf-vertical .tt-pf-flap {
+  display: block;
+  z-index: 2;
+}
+
+.tt-pf-figure.tt-pf-vertical .tt-pf-canvas {
+  z-index: 1;
+}
+
+.tt-pf-btn {
+  cursor: pointer;
+  color: #111d09;
+  font: inherit;
+  border: 0;
+  background: none;
+  padding: 0;
+  position: absolute;
+  left: 33.115%;
+  top: 11%;
+  width: 16.885%;
+  height: 29%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  text-align: center;
+  gap: 0.788cqw;
+  font-size: 1.773cqw;
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  line-height: 1.03;
+  z-index: 3;
+  transition: transform 0.2s ease;
+}
+
+.tt-pf-btn:nth-of-type(even) {
+  left: 50%;
+}
+
+.tt-pf-btn:nth-of-type(n + 3) {
+  top: 40%;
+}
+
+.tt-pf-btn svg {
+  background: #ffffff;
+  border-radius: 50%;
+  padding: 1.126cqw;
+  width: 5.853cqw;
+  height: 5.853cqw;
+  transition: background-color 0.2s ease, color 0.2s ease, outline 0.2s ease;
+  box-shadow: 0 4px 14px rgba(17, 29, 9, 0.12);
+}
+
+.tt-pf-btn:hover,
+.tt-pf-btn[aria-pressed='true'] {
+  transform: scale(1.07);
+}
+
+.tt-pf-btn:hover svg,
+.tt-pf-btn[aria-pressed='true'] svg {
+  color: #224000;
+  background: #ebffad;
+  outline: 2px solid #709908;
+}
+
+.tt-pf-btn:focus-visible,
+.tt-pf-back:focus-visible {
+  outline: 3px solid #1b4913;
+  outline-offset: 3px;
+}
+
+.tt-pf-back {
+  cursor: pointer;
+  color: #111d09;
+  border: 0;
+  padding: 0;
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: max(36px, 3.377cqw);
+  height: max(36px, 3.377cqw);
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 6px 18px rgba(17, 29, 9, 0.18);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.tt-pf-back:hover {
+  transform: translate(-50%, -50%) scale(1.08);
+  background: #ebffad;
+}
+
+.tt-pf-back[hidden] {
+  display: none;
+}
+
+.tt-pf-back svg {
+  padding: 21%;
+  width: 100%;
+  height: 100%;
+}
+
+.tt-pf-figure.tt-pf-moving .tt-pf-btn,
+.tt-pf-figure.tt-pf-moving .tt-pf-back {
+  transition: none;
+  pointer-events: none;
+}
+
+.tt-pf-figure.tt-pf-moving .tt-pf-wing {
+  will-change: transform;
+}

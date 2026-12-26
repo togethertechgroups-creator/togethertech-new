@@ -1,10 +1,16 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import {
+  findCustomerForDoc,
+  sendDocumentViaWhatsApp,
+  sendQuotationReminderViaWhatsApp,
+} from '../utils/whatsappApi';
 
-export default function QuotationsList({ documents, setDocuments, showToast }) {
+export default function QuotationsList({ settings = {}, customers = [], documents, setDocuments, showToast }) {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
+  const [sendingActionId, setSendingActionId] = useState(null);
   
   // State for actions dropdown
   const [activeDropdownId, setActiveDropdownId] = useState(null);
@@ -41,11 +47,57 @@ export default function QuotationsList({ documents, setDocuments, showToast }) {
   const handleManageClick = (e, id) => {
     e.stopPropagation();
     const rect = e.currentTarget.getBoundingClientRect();
+    const dropdownHeight = 310;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const openUpward = spaceBelow < dropdownHeight;
     setDropdownCoords({
-      top: rect.bottom + 4,
-      left: rect.right - 208
+      top: openUpward ? Math.max(12, rect.top - dropdownHeight - 4) : rect.bottom + 4,
+      left: rect.right - 224
     });
     setActiveDropdownId(activeDropdownId === id ? null : id);
+  };
+
+  const handleSendQuotationApi = async (doc) => {
+    setActiveDropdownId(null);
+    const clientInfo = findCustomerForDoc(doc, customers);
+    setSendingActionId(doc.id);
+    try {
+      await sendDocumentViaWhatsApp({
+        doc,
+        clientInfo,
+        settings,
+        onStatus: (msg) => showToast(msg),
+      });
+      if (doc.status === 'DRAFT') {
+        setDocuments(prev => prev.map(d => d.id === doc.id ? { ...d, status: 'SENT' } : d));
+      }
+      showToast(`Quotation #${doc.id} sent via WhatsApp API! ✅`);
+    } catch (err) {
+      console.error('Quotation WhatsApp API send failed:', err);
+      showToast(`WhatsApp API Error: ${err.message || 'Failed to send quotation'}`, 'error');
+    } finally {
+      setSendingActionId(null);
+    }
+  };
+
+  const handleSendFollowupApi = async (doc) => {
+    setActiveDropdownId(null);
+    const clientInfo = findCustomerForDoc(doc, customers);
+    setSendingActionId(doc.id);
+    try {
+      showToast(`Sending follow-up reminder for #${doc.id} via API...`);
+      await sendQuotationReminderViaWhatsApp({
+        customer: clientInfo,
+        quotation: doc,
+        settings,
+      });
+      showToast(`Follow-up reminder for #${doc.id} sent via WhatsApp API! ✅`);
+    } catch (err) {
+      console.error('Quotation reminder API send failed:', err);
+      showToast(`Reminder API Error: ${err.message || 'Failed to send reminder'}`, 'error');
+    } finally {
+      setSendingActionId(null);
+    }
   };
 
   // Actions
@@ -232,12 +284,32 @@ export default function QuotationsList({ documents, setDocuments, showToast }) {
               position: 'fixed',
               top: `${dropdownCoords.top}px`,
               left: `${dropdownCoords.left}px`,
-              width: '13rem',
+              width: '14rem',
+              maxHeight: '80vh',
+              overflowY: 'auto',
               zIndex: 9999
             }}
             onClick={(e) => e.stopPropagation()}
             className="bg-white border border-outline-variant rounded-xl shadow-2xl divide-y divide-outline-variant overflow-hidden text-left"
           >
+            <div className="py-1">
+              <button
+                onClick={() => handleSendQuotationApi(activeDocForDropdown)}
+                disabled={sendingActionId === activeDocForDropdown.id}
+                className="w-full px-md py-xs text-xs text-secondary font-bold hover:bg-surface-container flex items-center gap-sm cursor-pointer bg-white disabled:opacity-50"
+              >
+                <span className="material-symbols-outlined text-sm">send</span>
+                Send Quotation (API)
+              </button>
+              <button
+                onClick={() => handleSendFollowupApi(activeDocForDropdown)}
+                disabled={sendingActionId === activeDocForDropdown.id}
+                className="w-full px-md py-xs text-xs text-amber-700 font-bold hover:bg-amber-50 flex items-center gap-sm cursor-pointer bg-white disabled:opacity-50"
+              >
+                <span className="material-symbols-outlined text-sm">notifications_active</span>
+                Send Reminder (API)
+              </button>
+            </div>
             <div className="py-1">
               <button
                 onClick={() => {

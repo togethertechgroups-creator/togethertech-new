@@ -30,8 +30,8 @@ export async function GET() {
           gstin: '27AAACF4582G1ZX',
           address: 'Suite 405, Tech Plaza, Financial District,\nSan Francisco, CA 94105',
           website: 'togethertechgroups.in',
-          email: 'togethertechgroups@gmail.com',
-          phone: '+91 90475 49682',
+          email: 'info@togethertechgroups.in',
+          phone: '+91 8608193695',
           accountNum: '8829 4410 2293',
           swift: 'BNKUS00129',
           branch: 'Global Business Center',
@@ -55,7 +55,7 @@ export async function GET() {
 // Create or update billing settings (upsert)
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const body: any = await req.json();
     const { businessName, gstin, address, website, email, phone, accountNum, swift, branch, brandColor, signatures } = body;
 
     const settings = await prisma.billingSettings.upsert({

@@ -1,13 +1,24 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import {
+  isNativeMobileApp,
+  mergeImportedContacts,
+  parseVCardText,
+  pickDeviceContacts,
+  supportsNativeContactPicker,
+  syncAllNativePhoneContacts,
+} from '../utils/contactsImport';
 
 export default function Customers({ customers, setCustomers, documents, payments, showToast }) {
   const navigate = useNavigate();
+  const vcfInputRef = useRef(null);
   const [activeFilter, setActiveFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerMode, setDrawerMode] = useState('ADD'); // 'ADD' or 'EDIT'
   const [selectedCust, setSelectedCust] = useState(null);
+  const [deleteCustTarget, setDeleteCustTarget] = useState(null);
+  const [confirmClearAll, setConfirmClearAll] = useState(false);
 
   // Form states for side-panel
   const [name, setName] = useState('');
@@ -70,8 +81,8 @@ export default function Customers({ customers, setCustomers, documents, payments
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!name || !email) {
-      showToast('Customer Legal Name and Email are required.', 'error_outline');
+    if (!name.trim() || !phone.trim()) {
+      showToast('Customer Name and Phone Number are required.');
       return;
     }
 
@@ -79,27 +90,27 @@ export default function Customers({ customers, setCustomers, documents, payments
       const newId = 'CUST-' + String(Date.now()).slice(-4);
       const newCust = {
         id: newId,
-        name,
-        gstin,
-        email,
-        phone,
-        address: address || 'No address recorded',
+        name: name.trim(),
+        gstin: gstin.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        address: address.trim(),
         status: 'ACTIVE',
         spend: 0,
-        tier: 'Standard Partner'
+        tier: 'Mobile Customer'
       };
       setCustomers([...customers, newCust]);
-      showToast('Customer registered successfully!');
+      showToast('Customer registered on this device!');
     } else {
       const updated = customers.map((c) => {
         if (c.id === selectedCust.id) {
           return {
             ...c,
-            name,
-            gstin,
-            email,
-            phone,
-            address,
+            name: name.trim(),
+            gstin: gstin.trim(),
+            email: email.trim(),
+            phone: phone.trim(),
+            address: address.trim(),
           };
         }
         return c;
@@ -110,11 +121,110 @@ export default function Customers({ customers, setCustomers, documents, payments
     closeDrawer();
   };
 
+  const handleImportPhoneContacts = async () => {
+    if (isNativeMobileApp()) {
+      try {
+        showToast('Reading contacts from your mobile...');
+        const mobileContacts = await syncAllNativePhoneContacts();
+        if (!mobileContacts.length) {
+          showToast('No phone contacts found on this mobile.');
+          return;
+        }
+        const { nextCustomers, addedCount, skippedCount } = mergeImportedContacts(customers, mobileContacts);
+        setCustomers(nextCustomers);
+        showToast(
+          addedCount > 0
+            ? `Synced ${addedCount} contact(s) from your mobile${skippedCount ? ` (${skippedCount} already present)` : ''}!`
+            : 'All mobile contacts are already synced.'
+        );
+      } catch (err) {
+        showToast(err?.message || 'Could not sync contacts from mobile.');
+      }
+      return;
+    }
+
+    if (supportsNativeContactPicker()) {
+      try {
+        const picked = await pickDeviceContacts();
+        if (!picked.length) return;
+        const { nextCustomers, addedCount, skippedCount } = mergeImportedContacts(customers, picked);
+        setCustomers(nextCustomers);
+        showToast(
+          addedCount > 0
+            ? `Imported ${addedCount} mobile contact(s)${skippedCount ? ` (${skippedCount} already added)` : ''}!`
+            : 'Selected contacts already exist in your customer list.'
+        );
+      } catch (err) {
+        if (err?.name !== 'AbortError') {
+          showToast(err?.message || 'Could not access mobile contacts. Try .vcf import.');
+          vcfInputRef.current?.click();
+        }
+      }
+      return;
+    }
+
+    showToast('Select a .vcf contacts file exported from your phone.');
+    vcfInputRef.current?.click();
+  };
+
+  const handleVcfUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = parseVCardText(text);
+      if (!parsed.length) {
+        showToast('No valid contacts found inside that .vcf file.');
+        return;
+      }
+      const { nextCustomers, addedCount, skippedCount } = mergeImportedContacts(customers, parsed);
+      setCustomers(nextCustomers);
+      showToast(
+        addedCount > 0
+          ? `Imported ${addedCount} contact(s) from mobile${skippedCount ? ` (${skippedCount} duplicates skipped)` : ''}!`
+          : 'All contacts in this file are already added.'
+      );
+    } catch {
+      showToast('Failed to read contacts file.');
+    }
+  };
+
+  const handleDeleteCustomer = () => {
+    if (!deleteCustTarget) return;
+    setCustomers(customers.filter((c) => c.id !== deleteCustTarget.id));
+    showToast(`Removed customer ${deleteCustTarget.name}`);
+    setDeleteCustTarget(null);
+  };
+
+  const handleClearAllCustomers = () => {
+    setCustomers([]);
+    setConfirmClearAll(false);
+    showToast('All customers cleared from this device.');
+  };
+
   const handleExport = () => {
-    showToast('Exporting customer database in CSV format...', 'download');
-    setTimeout(() => {
-      showToast('Export file downloaded successfully!');
-    }, 1200);
+    if (customers.length === 0) {
+      showToast('No customers on this device to export.');
+      return;
+    }
+    const headers = ['ID', 'Name', 'Phone', 'Email', 'GSTIN', 'Address', 'Status'];
+    const csvRows = [
+      headers.join(','),
+      ...customers.map((c) =>
+        [c.id, c.name, c.phone, c.email, c.gstin, c.address, c.status]
+          .map((v) => `"${String(v || '').replace(/"/g, '""')}"`)
+          .join(',')
+      ),
+    ];
+    const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'customers.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+    showToast('Customer list exported as CSV!');
   };
 
   return (
@@ -133,21 +243,46 @@ export default function Customers({ customers, setCustomers, documents, payments
             <h2 className="font-display-lg text-display-lg text-primary font-bold">Customer Registry</h2>
             <p className="text-on-surface-variant mt-xs">Manage and monitor enterprise accounts and billing status.</p>
           </div>
-          <div className="flex gap-md w-full md:w-auto">
+          <div className="flex flex-wrap gap-sm w-full md:w-auto">
             <input
               type="text"
               placeholder="Search clients..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="flex-grow md:w-64 px-md py-sm border border-outline-variant rounded-lg bg-surface-container-lowest font-body-sm text-body-sm focus:ring-2 focus:ring-secondary/20 transition-all outline-none"
+              className="flex-grow md:w-56 px-md py-sm border border-outline-variant rounded-lg bg-surface-container-lowest font-body-sm text-body-sm focus:ring-2 focus:ring-secondary/20 transition-all outline-none"
             />
+            <input
+              ref={vcfInputRef}
+              type="file"
+              accept=".vcf,text/vcard"
+              onChange={handleVcfUpload}
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={handleImportPhoneContacts}
+              className="bg-surface-container-lowest border border-outline-variant px-md py-sm flex items-center justify-center gap-sm font-bold text-on-surface hover:bg-surface-container-low transition-colors rounded-full cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-xl text-secondary">contacts</span>
+              <span className="font-label-caps text-label-caps">Import Contacts</span>
+            </button>
             <button
               onClick={handleExport}
               className="bg-surface-container-lowest border border-outline-variant px-md py-sm flex items-center justify-center gap-sm font-bold text-on-surface hover:bg-surface-container-low transition-colors rounded-full cursor-pointer"
             >
               <span className="material-symbols-outlined text-xl">download</span>
-              <span className="font-label-caps text-label-caps">Export List</span>
+              <span className="font-label-caps text-label-caps">Export</span>
             </button>
+            {customers.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setConfirmClearAll(true)}
+                className="bg-red-50 border border-red-200 px-md py-sm flex items-center justify-center gap-xs font-bold text-error hover:bg-red-100 transition-colors rounded-full cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-lg">delete_sweep</span>
+                <span className="font-label-caps text-label-caps">Delete All</span>
+              </button>
+            )}
             <button
               onClick={openAddDrawer}
               className="bg-secondary text-on-secondary px-lg py-sm flex items-center justify-center gap-sm font-bold shadow-sm hover:shadow-md active:scale-95 transition-all rounded-full cursor-pointer shrink-0"
@@ -180,10 +315,11 @@ export default function Customers({ customers, setCustomers, documents, payments
             </div>
           </div>
           <div className="bg-surface-container-lowest border border-outline-variant p-md rounded flex flex-col gap-sm">
-            <span className="text-on-surface-variant font-label-caps text-xs">Pending Approvals</span>
+            <span className="text-on-surface-variant font-label-caps text-xs">Pending Documents</span>
             <div className="flex items-baseline gap-sm">
-              <span className="text-headline-md font-bold text-primary">04</span>
-              <span className="text-[10px] text-error font-bold bg-error-container/20 px-base rounded">High</span>
+              <span className="text-headline-md font-bold text-primary">
+                {String(documents.filter((d) => d.status === 'PENDING' || d.status === 'DRAFT').length).padStart(2, '0')}
+              </span>
             </div>
           </div>
         </div>
@@ -220,6 +356,34 @@ export default function Customers({ customers, setCustomers, documents, payments
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant">
+                {filteredCustomers.length === 0 && (
+                  <tr>
+                    <td colSpan="6" className="px-lg py-xl text-center space-y-md">
+                      <p className="text-sm font-bold text-primary">No customers on this device yet</p>
+                      <p className="text-xs text-on-surface-variant">
+                        Import contacts directly from your mobile or add your first customer below.
+                      </p>
+                      <div className="flex items-center justify-center gap-sm pt-xs">
+                        <button
+                          type="button"
+                          onClick={handleImportPhoneContacts}
+                          className="px-md py-xs border border-outline-variant bg-white rounded-full text-xs font-bold text-on-surface hover:bg-surface-container cursor-pointer inline-flex items-center gap-xs"
+                        >
+                          <span className="material-symbols-outlined text-base text-secondary">contacts</span>
+                          Import Mobile Contacts
+                        </button>
+                        <button
+                          type="button"
+                          onClick={openAddDrawer}
+                          className="px-md py-xs bg-secondary text-white rounded-full text-xs font-bold cursor-pointer inline-flex items-center gap-xs"
+                        >
+                          <span className="material-symbols-outlined text-base">person_add</span>
+                          Add Customer
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                )}
                 {filteredCustomers.map((cust) => {
                   const initials = cust.name
                     .split(' ')
@@ -279,9 +443,17 @@ export default function Customers({ customers, setCustomers, documents, payments
                           </button>
                           <button
                             onClick={() => openEditDrawer(cust)}
+                            title="Edit Customer"
                             className="material-symbols-outlined text-on-surface-variant hover:text-secondary p-xs rounded transition-colors cursor-pointer"
                           >
                             edit
+                          </button>
+                          <button
+                            onClick={() => setDeleteCustTarget(cust)}
+                            title="Delete Customer"
+                            className="material-symbols-outlined text-on-surface-variant hover:text-error p-xs rounded transition-colors cursor-pointer"
+                          >
+                            delete
                           </button>
                         </div>
                       </td>
@@ -359,24 +531,24 @@ export default function Customers({ customers, setCustomers, documents, payments
 
             <div className="grid grid-cols-2 gap-md">
               <div className="flex flex-col gap-xs">
-                <label className="text-xs font-bold text-on-surface-variant uppercase">Email Address</label>
+                <label className="text-xs font-bold text-on-surface-variant uppercase">Phone Number</label>
+                <input
+                  type="tel"
+                  placeholder="+91 98765 43210"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className="w-full px-md py-sm border border-outline rounded-lg focus:ring-2 focus:ring-secondary focus:border-secondary outline-none transition-all font-body-sm text-on-surface"
+                  required
+                />
+              </div>
+
+              <div className="flex flex-col gap-xs">
+                <label className="text-xs font-bold text-on-surface-variant uppercase">Email (Optional)</label>
                 <input
                   type="email"
                   placeholder="billing@company.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full px-md py-sm border border-outline rounded-lg focus:ring-2 focus:ring-secondary focus:border-secondary outline-none transition-all font-body-sm text-on-surface"
-                  required
-                />
-              </div>
-              
-              <div className="flex flex-col gap-xs">
-                <label className="text-xs font-bold text-on-surface-variant uppercase">Phone Number</label>
-                <input
-                  type="tel"
-                  placeholder="+1 000 000 0000"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
                   className="w-full px-md py-sm border border-outline rounded-lg focus:ring-2 focus:ring-secondary focus:border-secondary outline-none transition-all font-body-sm text-on-surface"
                 />
               </div>
@@ -424,6 +596,40 @@ export default function Customers({ customers, setCustomers, documents, payments
           </button>
         </div>
       </aside>
+
+      {/* Delete Single Customer Confirmation */}
+      {deleteCustTarget && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[90] flex items-center justify-center p-md">
+          <div className="bg-white rounded-2xl p-lg max-w-sm w-full shadow-2xl text-center space-y-md border border-outline-variant">
+            <span className="material-symbols-outlined text-error text-4xl block">warning</span>
+            <h3 className="font-bold text-primary text-base">Delete Customer?</h3>
+            <p className="text-xs text-on-surface-variant">
+              Remove <span className="font-bold">{deleteCustTarget.name}</span> from this device&apos;s customer list?
+            </p>
+            <div className="flex justify-center gap-md pt-sm">
+              <button onClick={() => setDeleteCustTarget(null)} className="px-lg py-sm border border-outline-variant rounded-full text-xs font-bold text-on-surface-variant hover:bg-surface-container cursor-pointer bg-white">Cancel</button>
+              <button onClick={handleDeleteCustomer} className="px-lg py-sm bg-error text-white rounded-full text-xs font-bold hover:brightness-110 cursor-pointer">Delete</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Clear All Customers Confirmation */}
+      {confirmClearAll && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[90] flex items-center justify-center p-md">
+          <div className="bg-white rounded-2xl p-lg max-w-sm w-full shadow-2xl text-center space-y-md border border-outline-variant">
+            <span className="material-symbols-outlined text-error text-4xl block">delete_sweep</span>
+            <h3 className="font-bold text-primary text-base">Delete All Customers?</h3>
+            <p className="text-xs text-on-surface-variant">
+              This removes all {customers.length} customers saved on this device. You can add or import mobile contacts anytime.
+            </p>
+            <div className="flex justify-center gap-md pt-sm">
+              <button onClick={() => setConfirmClearAll(false)} className="px-lg py-sm border border-outline-variant rounded-full text-xs font-bold text-on-surface-variant hover:bg-surface-container cursor-pointer bg-white">Cancel</button>
+              <button onClick={handleClearAllCustomers} className="px-lg py-sm bg-error text-white rounded-full text-xs font-bold hover:brightness-110 cursor-pointer">Delete All</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
