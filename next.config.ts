@@ -8,6 +8,26 @@ const nextConfig: NextConfig = {
     ignoreDuringBuilds: true,
   },
   serverExternalPackages: ['@prisma/adapter-neon', '@neondatabase/serverless', 'ws', 'bufferutil', 'utf-8-validate'],
+  async redirects() {
+    return [
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'togethertechgroups.in' }],
+        destination: 'https://www.togethertechgroups.in/:path*',
+        statusCode: 301,
+      },
+      {
+        source: '/services/seo',
+        destination: '/services/seo-services',
+        statusCode: 301,
+      },
+      {
+        source: '/services/meta-google-ads',
+        destination: '/services/meta-ads-management',
+        statusCode: 301,
+      },
+    ];
+  },
   async headers() {
     return [
       {

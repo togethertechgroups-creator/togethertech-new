@@ -23,18 +23,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   try {
-    // Service pages
+    // Service pages (exclude legacy duplicate slugs redirected 301 in next.config.ts)
+    const DUPLICATE_SERVICE_SLUGS = new Set(['seo', 'meta-google-ads']);
     const services = await prisma.service.findMany({
       where: { status: 'ACTIVE' },
       select: { slug: true, createdAt: true },
     });
 
-    const serviceRoutes = services.map((service) => ({
-      url: `${baseUrl}/services/${service.slug}`,
-      lastModified: service.createdAt || new Date(),
-      changeFrequency: 'monthly' as const,
-      priority: 0.7,
-    }));
+    const serviceRoutes = services
+      .filter((service) => !DUPLICATE_SERVICE_SLUGS.has(service.slug))
+      .map((service) => ({
+        url: `${baseUrl}/services/${service.slug}`,
+        lastModified: service.createdAt || new Date(),
+        changeFrequency: 'monthly' as const,
+        priority: 0.7,
+      }));
 
     // Portfolio pages
     const portfolios = await prisma.portfolio.findMany({
