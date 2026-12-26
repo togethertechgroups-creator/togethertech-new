@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X, Home, User, Layers, Briefcase, Tag, Mail, ArrowRight } from "lucide-react";
+import { Menu, X, Home, User, Layers, Tag, Mail, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -47,7 +47,6 @@ const allItems = [
   { label: "Home",      href: "/",          icon: Home },
   { label: "About",     href: "/about",     icon: User },
   { label: "Services",  href: "/services",  icon: Layers },
-  { label: "Portfolio", href: "/portfolio", icon: Briefcase },
   { label: "Packages",  href: "/packages",  icon: Tag },
   { label: "Contact",   href: "/contact",   icon: Mail },
 ];

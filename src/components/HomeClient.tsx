@@ -301,10 +301,10 @@ export default function HomeClient({
                   </Link>
 
                   <Link
-                    href="/portfolio"
+                    href="/services"
                     className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-white hover:bg-blue-50 text-[#1540B7] border border-[#1540B7]/25 font-bold text-xs sm:text-sm uppercase tracking-wider font-outfit shadow-sm transition-all duration-300"
                   >
-                    <span>View Our Work</span>
+                    <span>Our Services</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>

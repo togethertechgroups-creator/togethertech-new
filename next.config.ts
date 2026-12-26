@@ -26,6 +26,16 @@ const nextConfig: NextConfig = {
         destination: '/services/meta-ads-management',
         statusCode: 301,
       },
+      {
+        source: '/portfolio',
+        destination: '/services',
+        statusCode: 301,
+      },
+      {
+        source: '/portfolio/:path*',
+        destination: '/services',
+        statusCode: 301,
+      },
     ];
   },
   async headers() {

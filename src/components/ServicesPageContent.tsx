@@ -288,10 +288,10 @@ export default function ServicesPageContent() {
             </div>
 
             <Link
-              href="/portfolio"
+              href="/packages"
               className="group inline-flex items-center gap-2 text-sm font-bold text-slate-900 hover:text-[#1540B7] font-outfit transition-colors shrink-0"
             >
-              <span>Inspect Live Case Studies</span>
+              <span>View Pricing Packages</span>
               <ArrowUpRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </Link>
           </div>

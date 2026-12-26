@@ -9,7 +9,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: baseUrl,                         priority: 1.0 },
     { url: `${baseUrl}/services`,           priority: 0.9 },
     { url: `${baseUrl}/about`,              priority: 0.8 },
-    { url: `${baseUrl}/portfolio`,          priority: 0.8 },
     { url: `${baseUrl}/packages`,           priority: 0.8 },
     { url: `${baseUrl}/contact`,            priority: 0.8 },
     { url: `${baseUrl}/blog`,               priority: 0.7 },
@@ -39,19 +38,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: 0.7,
       }));
 
-    // Portfolio pages
-    const portfolios = await prisma.portfolio.findMany({
-      where: { status: 'ACTIVE' },
-      select: { id: true, createdAt: true },
-    });
-
-    const portfolioRoutes = portfolios.map((portfolio) => ({
-      url: `${baseUrl}/portfolio/${portfolio.id}`,
-      lastModified: portfolio.createdAt || new Date(),
-      changeFrequency: 'monthly' as const,
-      priority: 0.7,
-    }));
-
     // Blog pages
     const blogs = await prisma.blog.findMany({
       where: { status: 'PUBLISHED' },
@@ -65,7 +51,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.6,
     }));
 
-    return [...staticRoutes, ...serviceRoutes, ...portfolioRoutes, ...blogRoutes];
+    return [...staticRoutes, ...serviceRoutes, ...blogRoutes];
   } catch (error) {
     console.error('Error generating sitemap:', error);
     return staticRoutes;
