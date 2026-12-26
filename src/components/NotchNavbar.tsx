@@ -66,28 +66,28 @@ export function NotchNavbar() {
   return (
     <>
       <header
-        className="fixed top-0 inset-x-0 z-50 flex items-center justify-center pt-5 px-4 transition-all duration-300"
+        className="fixed top-0 inset-x-0 z-50 flex items-center justify-center pt-3.5 sm:pt-5 px-3 sm:px-4 transition-all duration-300"
       >
         {/* Pill Container */}
         <div
           className={cn(
-            "w-full max-w-5xl flex items-center justify-between gap-4 px-6 py-2.5 sm:py-3 rounded-full border transition-all duration-300 bg-white/90 backdrop-blur-md",
+            "w-full max-w-5xl flex items-center justify-between gap-2 sm:gap-4 pl-3.5 pr-2 sm:px-6 py-2 sm:py-3 rounded-full border transition-all duration-300 bg-white/90 backdrop-blur-md",
             scrolled
               ? "border-slate-200 shadow-[0_8px_32px_rgba(0,0,0,0.12)]"
               : "border-slate-200/80 shadow-[0_4px_20px_rgba(0,0,0,0.06)]"
           )}
         >
           {/* Left: Logo */}
-          <Link href="/" className="flex items-center gap-2.5 shrink-0">
+          <Link href="/" className="flex items-center gap-1.5 sm:gap-2.5 shrink-0 min-w-0">
             <Image
               src="/images/logo.webp"
               alt="Together Tech Logo"
               width={36}
               height={36}
-              className="w-8 h-8 sm:w-9 sm:h-9 object-contain drop-shadow-md"
+              className="w-7 h-7 sm:w-9 sm:h-9 object-contain drop-shadow-md shrink-0"
               priority
             />
-            <span className="font-neogen text-xs sm:text-sm md:text-base tracking-normal leading-none font-bold">
+            <span className="font-neogen text-[12px] sm:text-sm md:text-base tracking-normal leading-none font-bold whitespace-nowrap">
               <span className="text-[#0038BD]">Together</span>
               <span className="text-brandGreenDark">Tech</span>
             </span>
@@ -101,21 +101,23 @@ export function NotchNavbar() {
           </nav>
 
           {/* Right: CTA Button and Mobile Hamburger (Always visible CTA, hamburger only on Mobile) */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             <Link
               href="/contact"
-              className="px-5 py-2.5 rounded-full bg-[#1540B7] hover:bg-[#0F3296] text-white text-xs sm:text-sm font-bold flex items-center gap-2 transition-all duration-200 shadow-md shadow-[#1540B7]/25 shrink-0"
+              className="px-3 sm:px-5 py-2 sm:py-2.5 rounded-full bg-[#1540B7] hover:bg-[#0F3296] text-white text-[11px] sm:text-sm font-bold flex items-center gap-1.5 sm:gap-2 transition-all duration-200 shadow-md shadow-[#1540B7]/25 shrink-0 whitespace-nowrap"
             >
               <span>Get a Quote</span>
-              <span className="flex items-center justify-center w-4 h-4 rounded-full bg-white/20">
+              <span className="flex items-center justify-center w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-white/20 shrink-0">
                 <ArrowRight className="w-2.5 h-2.5 text-white" />
               </span>
             </Link>
 
             <button
-              className="md:hidden p-1.5 text-slate-500 hover:text-brandDark transition-colors rounded-full hover:bg-slate-100"
+              type="button"
+              className="md:hidden w-9 h-9 flex items-center justify-center text-slate-700 hover:text-brandDark transition-colors rounded-full hover:bg-slate-100 shrink-0"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               aria-label="Toggle menu"
+              aria-expanded={isMobileMenuOpen}
             >
               {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -131,7 +133,7 @@ export function NotchNavbar() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.97 }}
             transition={{ duration: 0.18 }}
-            className="fixed inset-x-4 top-20 z-40 bg-white/95 backdrop-blur-xl border border-slate-200 rounded-2xl p-4 md:hidden shadow-2xl"
+            className="fixed inset-x-3 sm:inset-x-4 top-[70px] z-40 bg-white/95 backdrop-blur-xl border border-slate-200 rounded-2xl p-4 md:hidden shadow-2xl"
           >
             <nav className="flex flex-col gap-1">
               {allItems.map((item) => {

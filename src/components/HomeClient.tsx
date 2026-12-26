@@ -317,7 +317,7 @@ export default function HomeClient({
                 transition={{ duration: 0.65, delay: 0.15 }}
                 className="lg:col-span-7"
               >
-                <div className="relative w-full min-h-[260px] sm:min-h-0 aspect-[16/9] rounded-[28px] sm:rounded-[36px] lg:rounded-tl-[56px] lg:rounded-br-[56px] lg:rounded-tr-[28px] lg:rounded-bl-[28px] overflow-hidden bg-sky-50 border-4 border-white shadow-2xl shadow-[#1540B7]/12">
+                <div className="relative w-full aspect-[16/9] rounded-[24px] sm:rounded-[36px] lg:rounded-tl-[56px] lg:rounded-br-[56px] lg:rounded-tr-[28px] lg:rounded-bl-[28px] overflow-hidden bg-sky-50 border-4 border-white shadow-2xl shadow-[#1540B7]/12">
                   <Image
                     src="/images/hero-bg.gif"
                     alt="Human and AI robot fist bump animation symbolizing collaboration at Together Tech"
@@ -325,12 +325,12 @@ export default function HomeClient({
                     priority
                     unoptimized
                     sizes="(max-width: 1024px) 100vw, 58vw"
-                    className="object-cover object-center select-none pointer-events-none"
+                    className="object-contain sm:object-cover object-center select-none pointer-events-none"
                   />
 
                   {/* Clean bold headline + concise description over open upper-left sky */}
-                  <div className="absolute top-4 left-4 sm:top-6 sm:left-8 z-20 max-w-[230px] sm:max-w-[330px] lg:max-w-[360px] text-left pointer-events-none">
-                    <h3 className="text-lg sm:text-2xl lg:text-[28px] xl:text-[32px] font-black text-slate-900 font-neogen leading-[1.12] tracking-tight">
+                  <div className="absolute top-3 left-3.5 sm:top-6 sm:left-8 z-20 max-w-[180px] sm:max-w-[330px] lg:max-w-[360px] text-left pointer-events-none">
+                    <h3 className="text-[15px] sm:text-2xl lg:text-[28px] xl:text-[32px] font-black text-slate-900 font-neogen leading-[1.12] tracking-tight">
                       Human Vision{' '}
                       <span className="block text-[#1540B7]">Digital Precision</span>
                     </h3>
